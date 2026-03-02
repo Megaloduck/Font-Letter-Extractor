@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Font Letter Extractor - Complete Letter Preview</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .upload-section {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 30px;
+            text-align: center;
+            border: 2px dashed #667eea;
+            margin-bottom: 30px;
+            transition: all 0.3s ease;
+        }
+
+        .upload-section.dragover {
+            background: #e3e6ff;
+            border-color: #764ba2;
+        }
+
+        .upload-icon {
+            font-size: 48px;
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .file-label {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            display: inline-block;
+            font-weight: 600;
+            transition: transform 0.2s;
+        }
+
+        .file-label:hover {
+            transform: translateY(-2px);
+        }
+
+        .selected-file {
+            margin-top: 15px;
+            padding: 10px;
+            background: white;
+            border-radius: 8px;
+            display: inline-block;
+        }
+
+        .options-panel {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+        }
+
+        .options-panel h3 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .option-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .option-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .option-item label {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #555;
+        }
+
+        .option-item input, .option-item select {
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        .option-item input:focus, .option-item select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .character-input {
+            grid-column: 1 / -1;
+        }
+
+        .character-input textarea {
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1em;
+            min-height: 100px;
+            resize: vertical;
+            font-family: monospace;
+        }
+
+        .preset-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 15px;
+        }
+
+        .preset-btn {
+            padding: 8px 15px;
+            background: white;
+            border: 2px solid #667eea;
+            border-radius: 20px;
+            color: #667eea;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .preset-btn:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .extract-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 40px;
+            border: none;
+            border-radius: 30px;
+            font-size: 1.2em;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: transform 0.2s;
+            margin: 20px 0;
+        }
+
+        .extract-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+        }
+
+        .extract-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .progress-section {
+            margin: 20px 0;
+            display: none;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: #f0f0f0;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        .progress-text {
+            text-align: center;
+            margin-top: 10px;
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .preview-section {
+            margin-top: 30px;
+            display: none;
+        }
+
+        .preview-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+            padding: 0 10px;
+        }
+
+        .preview-header h2 {
+            color: #333;
+            font-size: 1.8em;
+        }
+
+        .preview-controls {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .view-toggle {
+            display: flex;
+            gap: 5px;
+            background: #f0f0f0;
+            padding: 5px;
+            border-radius: 30px;
+        }
+
+        .view-btn {
+            padding: 8px 20px;
+            border: none;
+            background: transparent;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+            color: #666;
+            transition: all 0.2s;
+        }
+
+        .view-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .preview-stats {
+            background: #f8f9fa;
+            padding: 10px 20px;
+            border-radius: 30px;
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .letters-container {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            min-height: 300px;
+        }
+
+        .letters-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 15px;
+            max-height: 600px;
+            overflow-y: auto;
+            padding: 10px;
+        }
+
+        .letters-row {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 600px;
+            overflow-y: auto;
+            padding: 10px;
+        }
+
+        .letter-row-item {
+            display: flex;
+            align-items: center;
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .letter-row-preview {
+            width: 80px;
+            height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: repeating-conic-gradient(#f0f0f0 0% 25%, #fff 0% 50%) 50% / 20px 20px;
+            border-radius: 8px;
+            margin-right: 20px;
+        }
+
+        .letter-row-info {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .letter-row-char {
+            font-size: 1.2em;
+            font-weight: 600;
+            min-width: 50px;
+        }
+
+        .letter-row-unicode {
+            color: #666;
+            font-family: monospace;
+            min-width: 80px;
+        }
+
+        .letter-row-filename {
+            color: #888;
+            font-size: 0.9em;
+            flex: 1;
+        }
+
+        .letter-item {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            transition: transform 0.2s;
+            position: relative;
+        }
+
+        .letter-item:hover {
+            transform: translateY(-5px);
+        }
+
+        .letter-image {
+            max-width: 100%;
+            height: auto;
+            border: 1px solid #ddd;
+            background: repeating-conic-gradient(#f0f0f0 0% 25%, #fff 0% 50%) 50% / 20px 20px;
+        }
+
+        .letter-label {
+            margin-top: 8px;
+            font-size: 0.9em;
+            color: #666;
+            font-weight: 600;
+        }
+
+        .letter-unicode {
+            font-size: 0.8em;
+            color: #999;
+            margin-top: 4px;
+        }
+
+        .letter-actions {
+            display: flex;
+            gap: 5px;
+            margin-top: 10px;
+            justify-content: center;
+        }
+
+        .download-single {
+            padding: 5px 10px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            font-size: 0.8em;
+            transition: background 0.2s;
+            flex: 1;
+        }
+
+        .download-single:hover {
+            background: #764ba2;
+        }
+
+        .copy-unicode {
+            padding: 5px 10px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            font-size: 0.8em;
+            transition: background 0.2s;
+        }
+
+        .copy-unicode:hover {
+            background: #218838;
+        }
+
+        .download-all {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: white;
+            padding: 12px 25px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: transform 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .download-all:hover {
+            transform: translateY(-2px);
+        }
+
+        .full-preview {
+            margin-top: 30px;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea10 0%, #764ba210 100%);
+            border-radius: 15px;
+        }
+
+        .full-preview h3 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .full-preview-display {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            align-items: center;
+            justify-content: center;
+            min-height: 150px;
+            border: 2px solid #667eea30;
+        }
+
+        .full-preview-char {
+            font-size: 48px;
+            line-height: 1;
+            padding: 10px;
+            border-radius: 8px;
+            background: #f8f9fa;
+            min-width: 80px;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .error-message {
+            background: #ffebee;
+            color: #c62828;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            border-left: 4px solid #c62828;
+        }
+
+        .success-message {
+            background: #e8f5e9;
+            color: #2e7d32;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            border-left: 4px solid #2e7d32;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 20px;
+            background: #f8f9fa;
+            color: #666;
+            border-top: 1px solid #ddd;
+        }
+
+        .tooltip {
+            position: relative;
+            display: inline-block;
+        }
+
+        .tooltip .tooltiptext {
+            visibility: hidden;
+            width: 120px;
+            background-color: #333;
+            color: #fff;
+            text-align: center;
+            border-radius: 6px;
+            padding: 5px;
+            position: absolute;
+            z-index: 1;
+            bottom: 125%;
+            left: 50%;
+            margin-left: -60px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 12px;
+        }
+
+        .tooltip:hover .tooltiptext {
+            visibility: visible;
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔤 Font Letter Extractor</h1>
+            <p>Extract and preview individual letters from TTF/OTF fonts</p>
+        </div>
+
+        <div class="content">
+            <div class="upload-section" id="dropZone">
+                <div class="upload-icon">📁</div>
+                <h3>Drop your font file here</h3>
+                <p>or</p>
+                <input type="file" id="fontFile" accept=".ttf,.otf" class="file-input">
+                <label for="fontFile" class="file-label">Choose Font File</label>
+                <div id="selectedFile" class="selected-file"></div>
+            </div>
+
+            <div class="options-panel">
+                <h3>⚙️ Extraction Options</h3>
+                <div class="option-grid">
+                    <div class="option-item">
+                        <label>Font Size (px)</label>
+                        <input type="number" id="fontSize" value="100" min="10" max="500">
+                    </div>
+                    <div class="option-item">
+                        <label>Output Format</label>
+                        <select id="outputFormat">
+                            <option value="png">PNG (with transparency)</option>
+                            <option value="jpeg">JPEG (white background)</option>
+                            <option value="bmp">BMP</option>
+                        </select>
+                    </div>
+                    <div class="option-item">
+                        <label>Padding (px)</label>
+                        <input type="number" id="padding" value="10" min="0" max="100">
+                    </div>
+                    <div class="option-item">
+                        <label>Trim Transparent Edges</label>
+                        <select id="trimEdges">
+                            <option value="true">Yes</option>
+                            <option value="false">No</option>
+                        </select>
+                    </div>
+                    <div class="option-item character-input">
+                        <label>Characters to Extract</label>
+                        <textarea id="characters" placeholder="Enter characters to extract...">ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789</textarea>
+                        <div class="preset-buttons">
+                            <button class="preset-btn" onclick="setPreset('uppercase')">A-Z</button>
+                            <button class="preset-btn" onclick="setPreset('lowercase')">a-z</button>
+                            <button class="preset-btn" onclick="setPreset('numbers')">0-9</button>
+                            <button class="preset-btn" onclick="setPreset('symbols')">Symbols</button>
+                            <button class="preset-btn" onclick="setPreset('all')">All Printable</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <button class="extract-btn" id="extractBtn" onclick="extractLetters()" disabled>Extract Letters</button>
+
+            <div class="progress-section" id="progressSection">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <div class="progress-text" id="progressText">0%</div>
+            </div>
+
+            <div id="messageContainer"></div>
+
+            <div class="preview-section" id="previewSection">
+                <div class="preview-header">
+                    <h2>👁️ Letter Preview</h2>
+                    <div class="preview-controls">
+                        <span class="preview-stats" id="previewStats">0 letters</span>
+                        <div class="view-toggle">
+                            <button class="view-btn active" onclick="setViewMode('grid')">Grid View</button>
+                            <button class="view-btn" onclick="setViewMode('list')">List View</button>
+                        </div>
+                        <button class="download-all" onclick="downloadAllAsZip()">
+                            <span>📦</span> Download All as ZIP
+                        </button>
+                    </div>
+                </div>
+
+                <div class="full-preview">
+                    <h3>📋 Full Character Set Preview</h3>
+                    <div class="full-preview-display" id="fullPreviewDisplay"></div>
+                </div>
+
+                <div class="letters-container">
+                    <div id="lettersGrid" class="letters-grid"></div>
+                    <div id="lettersList" class="letters-row" style="display: none;"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            Created with ❤️ for font enthusiasts | Click on any letter to copy its Unicode
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script>
+        let loadedFont = null;
+        let fontName = '';
+        let extractedImages = [];
+        let currentViewMode = 'grid';
+
+        // File upload handling
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fontFile');
+        const selectedFileDiv = document.getElementById('selectedFile');
+        const extractBtn = document.getElementById('extractBtn');
+
+        // Prevent default drag behaviors
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, preventDefaults, false);
+            document.body.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        // Highlight drop zone when dragging over it
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, highlight, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, unhighlight, false);
+        });
+
+        function highlight() {
+            dropZone.classList.add('dragover');
+        }
+
+        function unhighlight() {
+            dropZone.classList.remove('dragover');
+        }
+
+        // Handle dropped files
+        dropZone.addEventListener('drop', handleDrop, false);
+
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            handleFiles(files);
+        }
+
+        fileInput.addEventListener('change', function() {
+            handleFiles(this.files);
+        });
+
+        function handleFiles(files) {
+            if (files.length > 0) {
+                const file = files[0];
+                if (file.name.toLowerCase().endsWith('.ttf') || file.name.toLowerCase().endsWith('.otf')) {
+                    loadFont(file);
+                } else {
+                    showMessage('Please select a valid TTF or OTF font file.', 'error');
+                }
+            }
+        }
+
+        async function loadFont(file) {
+            try {
+                const fontData = await file.arrayBuffer();
+                fontName = file.name.replace(/\.[^/.]+$/, '');
+                
+                // Create a font face
+                const font = new FontFace('CustomFont', fontData);
+                await font.load();
+                document.fonts.add(font);
+                loadedFont = 'CustomFont';
+                
+                selectedFileDiv.textContent = `Selected: ${file.name}`;
+                extractBtn.disabled = false;
+                showMessage(`✅ Font "${file.name}" loaded successfully!`, 'success');
+            } catch (error) {
+                showMessage('Error loading font: ' + error.message, 'error');
+            }
+        }
+
+        function setPreset(type) {
+            const textarea = document.getElementById('characters');
+            switch(type) {
+                case 'uppercase':
+                    textarea.value = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+                    break;
+                case 'lowercase':
+                    textarea.value = 'abcdefghijklmnopqrstuvwxyz';
+                    break;
+                case 'numbers':
+                    textarea.value = '0123456789';
+                    break;
+                case 'symbols':
+                    textarea.value = '!@#$%^&*()_+-=[]{}|;:,.<>?/~`';
+                    break;
+                case 'all':
+                    textarea.value = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()_+-=[]{}|;:,.<>?/~` ';
+                    break;
+            }
+        }
+
+        function setViewMode(mode) {
+            currentViewMode = mode;
+            const gridBtn = document.querySelectorAll('.view-btn')[0];
+            const listBtn = document.querySelectorAll('.view-btn')[1];
+            const gridView = document.getElementById('lettersGrid');
+            const listView = document.getElementById('lettersList');
+
+            if (mode === 'grid') {
+                gridBtn.classList.add('active');
+                listBtn.classList.remove('active');
+                gridView.style.display = 'grid';
+                listView.style.display = 'none';
+            } else {
+                gridBtn.classList.remove('active');
+                listBtn.classList.add('active');
+                gridView.style.display = 'none';
+                listView.style.display = 'flex';
+            }
+        }
+
+        async function extractLetters() {
+            if (!loadedFont) {
+                showMessage('Please load a font first.', 'error');
+                return;
+            }
+
+            const characters = document.getElementById('characters').value;
+            if (!characters) {
+                showMessage('Please enter characters to extract.', 'error');
+                return;
+            }
+
+            const fontSize = parseInt(document.getElementById('fontSize').value);
+            const format = document.getElementById('outputFormat').value;
+            const padding = parseInt(document.getElementById('padding').value);
+            const trimEdges = document.getElementById('trimEdges').value === 'true';
+
+            // Show progress section
+            document.getElementById('progressSection').style.display = 'block';
+            document.getElementById('previewSection').style.display = 'none';
+            document.getElementById('extractBtn').disabled = true;
+            
+            extractedImages = [];
+            const total = characters.length;
+            let completed = 0;
+
+            // Clear previous results
+            document.getElementById('lettersGrid').innerHTML = '';
+            document.getElementById('lettersList').innerHTML = '';
+            document.getElementById('fullPreviewDisplay').innerHTML = '';
+
+            // Create a canvas for rendering
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+
+            for (let char of characters) {
+                try {
+                    // Update progress
+                    completed++;
+                    const progress = (completed / total) * 100;
+                    document.getElementById('progressFill').style.width = progress + '%';
+                    document.getElementById('progressText').textContent = 
+                        `Extracting: ${completed}/${total} (${Math.round(progress)}%)`;
+
+                    // Measure text
+                    ctx.font = `${fontSize}px "${loadedFont}"`;
+                    const metrics = ctx.measureText(char);
+                    
+                    // Get actual bounding box
+                    const textWidth = Math.ceil(metrics.width);
+                    const textHeight = Math.ceil(fontSize * 1.2); // Approximate height
+
+                    if (textWidth === 0) continue;
+
+                    // Set canvas size with padding
+                    const canvasWidth = textWidth + padding * 2;
+                    const canvasHeight = textHeight + padding * 2;
+                    canvas.width = canvasWidth;
+                    canvas.height = canvasHeight;
+
+                    // Clear canvas
+                    ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+
+                    // Set background for JPEG
+                    if (format === 'jpeg') {
+                        ctx.fillStyle = 'white';
+                        ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+                    }
+
+                    // Draw text
+                    ctx.font = `${fontSize}px "${loadedFont}"`;
+                    ctx.fillStyle = 'black';
+                    ctx.textBaseline = 'top';
+                    ctx.fillText(char, padding, padding);
+
+                    // Trim transparent edges if requested
+                    let imageData = ctx.getImageData(0, 0, canvasWidth, canvasHeight);
+                    
+                    if (trimEdges && format === 'png') {
+                        imageData = trimTransparent(imageData, padding);
+                        // Update canvas with trimmed image
+                        canvas.width = imageData.width;
+                        canvas.height = imageData.height;
+                        ctx.putImageData(imageData, 0, 0);
+                    }
+
+                    // Create blob
+                    const blob = await new Promise(resolve => 
+                        canvas.toBlob(resolve, `image/${format === 'jpeg' ? 'jpeg' : format}`)
+                    );
+
+                    // Create URL for preview
+                    const url = URL.createObjectURL(blob);
+                    
+                    // Generate safe filename
+                    const safeName = getSafeFilename(char);
+                    const filename = `${fontName}_${safeName}_${char.charCodeAt(0)}.${format}`;
+
+                    // Store for ZIP download
+                    extractedImages.push({
+                        blob,
+                        filename,
+                        char,
+                        url,
+                        unicode: char.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')
+                    });
+
+                    // Add to grid
+                    addToGrid(char, url, filename, blob, extractedImages[extractedImages.length - 1].unicode);
+                    
+                    // Add to full preview
+                    addToFullPreview(char);
+
+                } catch (error) {
+                    console.error(`Error extracting character '${char}':`, error);
+                }
+            }
+
+            // Update stats
+            document.getElementById('previewStats').textContent = `${extractedImages.length} letters extracted`;
+            
+            // Hide progress and show results
+            document.getElementById('progressSection').style.display = 'none';
+            document.getElementById('previewSection').style.display = 'block';
+            document.getElementById('extractBtn').disabled = false;
+
+            showMessage(`✅ Successfully extracted ${extractedImages.length} letters!`, 'success');
+        }
+
+        function trimTransparent(imageData, padding) {
+            const { width, height, data } = imageData;
+            
+            // Find bounds of non-transparent pixels
+            let top = height, bottom = 0, left = width, right = 0;
+            
+            for (let y = 0; y < height; y++) {
+                for (let x = 0; x < width; x++) {
+                    const alpha = data[(y * width + x) * 4 + 3];
+                    if (alpha > 0) {
+                        top = Math.min(top, y);
+                        bottom = Math.max(bottom, y);
+                        left = Math.min(left, x);
+                        right = Math.max(right, x);
+                    }
+                }
+            }
+            
+            // Add minimal padding back
+            const minPadding = Math.floor(padding / 2);
+            top = Math.max(0, top - minPadding);
+            bottom = Math.min(height - 1, bottom + minPadding);
+            left = Math.max(0, left - minPadding);
+            right = Math.min(width - 1, right + minPadding);
+            
+            // Create new canvas with trimmed dimensions
+            const newWidth = right - left + 1;
+            const newHeight = bottom - top + 1;
+            
+            if (newWidth > 0 && newHeight > 0) {
+                const canvas = document.createElement('canvas');
+                canvas.width = newWidth;
+                canvas.height = newHeight;
+                const ctx = canvas.getContext('2d');
+                
+                // Copy the trimmed region
+                const imageDataTrimmed = ctx.createImageData(newWidth, newHeight);
+                for (let y = 0; y < newHeight; y++) {
+                    for (let x = 0; x < newWidth; x++) {
+                        const srcIndex = ((top + y) * width + (left + x)) * 4;
+                        const dstIndex = (y * newWidth + x) * 4;
+                        for (let i = 0; i < 4; i++) {
+                            imageDataTrimmed.data[dstIndex + i] = data[srcIndex + i];
+                        }
+                    }
+                }
+                return imageDataTrimmed;
+            }
+            
+            return imageData;
+        }
+
+        function getSafeFilename(char) {
+            if (char.match(/[a-zA-Z0-9]/)) {
+                return char;
+            } else if (char === ' ') {
+                return 'space';
+            } else if (char === '\n') {
+                return 'newline';
+            } else if (char === '\t') {
+                return 'tab';
+            } else {
+                return `unicode_${char.charCodeAt(0).toString(16)}`;
+            }
+        }
+
+        function addToGrid(char, url, filename, blob, unicode) {
+            // Add to grid view
+            const grid = document.getElementById('lettersGrid');
+            const item = document.createElement('div');
+            item.className = 'letter-item';
+            
+            item.innerHTML = `
+                <img src="${url}" class="letter-image" alt="${char}">
+                <div class="letter-label">${char === ' ' ? '␣' : char}</div>
+                <div class="letter-unicode">U+${unicode}</div>
+                <div class="letter-actions">
+                    <button class="download-single" onclick="downloadSingle('${filename}', '${url}')">⬇️</button>
+                    <button class="copy-unicode" onclick="copyToClipboard('${char}')" title="Copy character">📋</button>
+                </div>
+            `;
+            
+            grid.appendChild(item);
+
+            // Add to list view
+            const list = document.getElementById('lettersList');
+            const listItem = document.createElement('div');
+            listItem.className = 'letter-row-item';
+            
+            listItem.innerHTML = `
+                <div class="letter-row-preview">
+                    <img src="${url}" style="max-width: 60px; max-height: 60px;" alt="${char}">
+                </div>
+                <div class="letter-row-info">
+                    <div class="letter-row-char">${char === ' ' ? '␣ (space)' : char}</div>
+                    <div class="letter-row-unicode">U+${unicode}</div>
+                    <div class="letter-row-filename">${filename}</div>
+                    <div class="letter-actions">
+                        <button class="download-single" onclick="downloadSingle('${filename}', '${url}')">Download</button>
+                        <button class="copy-unicode" onclick="copyToClipboard('${char}')">Copy Char</button>
+                    </div>
+                </div>
+            `;
+            
+            list.appendChild(listItem);
+        }
+
+        function addToFullPreview(char) {
+            const preview = document.getElementById('fullPreviewDisplay');
+            const charDiv = document.createElement('div');
+            charDiv.className = 'full-preview-char';
+            charDiv.style.fontFamily = `"${loadedFont}"`;
+            charDiv.textContent = char;
+            charDiv.onclick = () => copyToClipboard(char);
+            charDiv.title = `Click to copy "${char}" (U+${char.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')})`;
+            preview.appendChild(charDiv);
+        }
+
+        function downloadSingle(filename, url) {
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                showMessage(`✅ Copied "${text}" to clipboard!`, 'success');
+            }).catch(() => {
+                showMessage('Failed to copy to clipboard', 'error');
+            });
+        }
+
+        async function downloadAllAsZip() {
+            if (extractedImages.length === 0) return;
+
+            const zip = new JSZip();
+            const folder = zip.folder('extracted_letters');
+
+            extractedImages.forEach(img => {
+                folder.file(img.filename, img.blob);
+            });
+
+            // Add a README
+            folder.file('README.txt', 
+                `Font Letter Extractor Export\n` +
+                `Font: ${fontName}\n` +
+                `Date: ${new Date().toLocaleString()}\n` +
+                `Total Letters: ${extractedImages.length}\n\n` +
+                `Characters extracted:\n` +
+                extractedImages.map(img => `${img.char} (U+${img.unicode})`).join('\n')
+            );
+
+            const content = await zip.generateAsync({ type: 'blob' });
+            const url = URL.createObjectURL(content);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${fontName}_letters.zip`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function showMessage(text, type) {
+            const container = document.getElementById('messageContainer');
+            const className = type === 'error' ? 'error-message' : 'success-message';
+            container.innerHTML = `<div class="${className}">${text}</div>`;
+            
+            // Auto-hide after 3 seconds
+            setTimeout(() => {
+                container.innerHTML = '';
+            }, 3000);
+        }
+
+        // Add keyboard shortcut (Ctrl+Enter) to extract
+        document.addEventListener('keydown', function(e) {
+            if (e.ctrlKey && e.key === 'Enter') {
+                extractLetters();
+            }
+        });
+    </script>
+</body>
+</html>
